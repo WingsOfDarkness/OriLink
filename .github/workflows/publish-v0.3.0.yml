@@ -1,0 +1,31 @@
+name: Publish OriLink 0.3.0
+
+on:
+  push:
+    branches: [releases]
+    paths: [.github/workflows/publish-v0.3.0.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'WingsOfDarkness/OriLink' && github.event.before == '5c8247723659f166e605c554fcce7a3f54ae6120'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the Windows archive and attach it to the source release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = 'https://raw.githubusercontent.com/WingsOfDarkness/OriLink/5c8247723659f166e605c554fcce7a3f54ae6120'
+          $package = 'OriLink-0.3.0-Windows.zip'
+          Invoke-WebRequest -Uri "$base/$package" -OutFile $package -MaximumRetryCount 3
+          Invoke-WebRequest -Uri "$base/v0.3.0.md" -OutFile notes.md -MaximumRetryCount 3
+          if ((Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash -ne '85b18d5a18f63d3cd1c550a0327dab08d82263996b400ba58ff20860ba73190c') {
+              throw 'The package does not match the tested build.'
+          }
+          $source = 'a172d1dbf739190ffb93057e837364cc20412c43'
+          gh release create v0.3.0 $package --repo $env:GITHUB_REPOSITORY --target $source --title 'OriLink 0.3.0' --notes-file notes.md
